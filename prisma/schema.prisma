@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model FileRecord {
+  id            String   @id @default(cuid())
+  originalName  String
+  mimeType      String
+  size          Int
+  category      String   // "image", "video", "archive", "document", "audio", "other"
+  storedName    String   // unique filename on disk
+  hasThumbnail  Boolean  @default(false)
+  status        String   @default("completed") // "completed", "deleted"
+  createdAt     DateTime @default(now())
+}

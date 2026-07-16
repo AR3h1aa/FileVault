@@ -1,0 +1,17 @@
+{
+  "name": "FileFlow — انتقال فایل آسان",
+  "short_name": "FileFlow",
+  "description": "آپلود و دانلود فایل با قابلیت آپلود تیکه‌ای، توقف/ادامه، و آپلود موازی",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1628",
+  "theme_color": "#3b82f6",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
