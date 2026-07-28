@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState, createContext, useContext, useCallback } from 'react'
-import { io, Socket } from 'socket.io-client'
+import { v4 as uuidv4 } from 'uuid'
+import { animate } from 'animejs'
 
 interface Notification {
   id: string
@@ -38,28 +39,22 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     }
     return false
   })
-  const socketRef = useRef<Socket | null>(null)
-  const hasPermissionRef = useRef(hasPermission)
-
-  // Keep ref in sync
-  useEffect(() => {
-    hasPermissionRef.current = hasPermission
-  }, [hasPermission])
+  const toastContainerRef = useRef<HTMLDivElement>(null)
 
   const addNotification = useCallback((type: Notification['type'], data: Notification['data']) => {
     const notification: Notification = {
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       type,
       data,
       timestamp: new Date(),
     }
     setNotifications((prev) => [notification, ...prev].slice(0, 20))
 
-    // Browser notification
-    if (hasPermissionRef.current && document.hidden) {
+    // Browser notification when page hidden
+    if (typeof document !== 'undefined' && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
       const title = type === 'file-uploaded' ? 'فایل جدید آپلود شد' : 'فایل حذف شد'
       const body = data.originalName || 'فایل'
-      new Notification(title, { body, icon: '/logo.svg' })
+      new window.Notification(title, { body, icon: '/logo.svg' })
     }
 
     // Auto-dismiss after 5 seconds
@@ -79,58 +74,54 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     setNotifications((prev) => prev.filter((n) => n.id !== id))
   }, [])
 
+  // Animate toasts on mount
   useEffect(() => {
-    // Connect to WebSocket
-    const socket = io('/?XTransformPort=3003', {
-      path: '/',
-      transports: ['websocket'],
-      reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 2000,
-    })
-
-    socket.on('connect', () => {
-      console.log('Notification WebSocket connected')
-    })
-
-    socket.on('new-file', (data) => {
-      addNotification('file-uploaded', data)
-    })
-
-    socket.on('file-removed', (data) => {
-      addNotification('file-deleted', data)
-    })
-
-    socket.on('disconnect', () => {
-      console.log('Notification WebSocket disconnected')
-    })
-
-    socketRef.current = socket
-
-    return () => {
-      socket.disconnect()
+    if (toastContainerRef.current && notifications.length > 0) {
+      const newestToast = toastContainerRef.current.lastElementChild
+      if (newestToast) {
+        animate(newestToast, {
+          translateX: [-40, 0],
+          opacity: [0, 1],
+          duration: 400,
+          ease: 'easeOutCubic',
+        })
+      }
     }
-  }, [addNotification])
+  }, [notifications])
 
   return (
     <NotificationContext.Provider value={{ notifications, dismiss, requestPermission, hasPermission }}>
       {children}
       {/* Toast Notifications */}
-      <div className="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm">
+      <div
+        ref={toastContainerRef}
+        role="status"
+        aria-live="polite"
+        aria-label="اعلان‌ها"
+        className="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"
+      >
         {notifications.map((n) => (
           <div
             key={n.id}
-            className="bg-blue-600 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-slide-in"
+            className="flow-glass dark:flow-glass light:flow-glass-light rounded-xl px-4 py-3 shadow-lg flex items-center gap-3 cursor-pointer focus-ring"
             onClick={() => dismiss(n.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                dismiss(n.id)
+              }
+            }}
+            tabIndex={0}
+            aria-label={`${n.type === 'file-uploaded' ? 'فایل جدید آپلود شد' : 'فایل حذف شد'}: ${n.data.originalName || 'نامشخص'}. کلیک برای بستن.`}
           >
-            <span className="text-lg">
-              {n.type === 'file-uploaded' ? '📁' : '🗑️'}
+            <span className="text-lg" aria-hidden="true">
+              {n.type === 'file-uploaded' ? '\uD83D\uDCC1' : '\uD83D\uDDD1\uFE0F'}
             </span>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">
                 {n.type === 'file-uploaded' ? 'فایل جدید آپلود شد' : 'فایل حذف شد'}
               </p>
-              <p className="text-xs text-blue-100 truncate">
+              <p className="text-xs text-muted-foreground truncate">
                 {n.data.originalName || 'نامشخص'}
               </p>
             </div>
@@ -139,9 +130,10 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
                 e.stopPropagation()
                 dismiss(n.id)
               }}
-              className="text-blue-200 hover:text-white"
+              className="text-muted-foreground hover:text-foreground focus-ring p-1"
+              aria-label="بستن اعلان"
             >
-              ✕
+              <span aria-hidden="true">\u2715</span>
             </button>
           </div>
         ))}

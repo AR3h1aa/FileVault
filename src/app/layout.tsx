@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FileFlow — انتقال فایل آسان",
-  description: "آپلود و دانلود فایل با قابلیت آپلود تیکه‌ای، توقف/ادامه، و آپلود موازی",
+  title: "FileFlow \u2014 انتقال فایل آسان",
+  description: "آپلود و دانلود فایل با قابلیت آپلود تیکه\u200cای، توقف/ادامه، و آپلود موازی",
   manifest: "/manifest.json",
   icons: {
     icon: "/logo.svg",
@@ -26,8 +26,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0a1628" },
@@ -41,6 +39,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fa" dir="rtl" suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="light dark" />
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >

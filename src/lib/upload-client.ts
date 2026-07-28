@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { v4 as uuidv4 } from 'uuid'
 
 export interface UploadFile {
   id: string
@@ -62,7 +63,7 @@ export const useUploadStore = create<UploadStore>((set, get) => ({
 
   addFiles: (newFiles: File[]) => {
     const uploadFiles: UploadFile[] = newFiles.map((file) => ({
-      id: crypto.randomUUID(),
+      id: uuidv4(),
       file,
       filename: file.name,
       mimeType: file.type || 'application/octet-stream',
@@ -130,10 +131,8 @@ export const useUploadStore = create<UploadStore>((set, get) => ({
     )
 
     if (parallelUploads) {
-      // Start all pending uploads in parallel
       pendingFiles.forEach((f) => get().startUpload(f.id))
     } else {
-      // Start uploads sequentially
       const startNext = (index: number) => {
         if (index >= pendingFiles.length) return
         const file = pendingFiles[index]
@@ -202,13 +201,11 @@ async function uploadFileChunks(
 
     // Step 2: Upload remaining chunks
     for (let chunkIndex = 0; chunkIndex < file.totalChunks; chunkIndex++) {
-      // Check if paused
       const currentState = get().files.find((f) => f.id === fileId)
       if (!currentState || currentState.status === 'paused') {
         return
       }
 
-      // Skip already uploaded chunks
       if (uploadedChunks.has(chunkIndex)) continue
 
       const start = chunkIndex * CHUNK_SIZE
@@ -235,7 +232,6 @@ async function uploadFileChunks(
 
       uploadedChunks.add(chunkIndex)
 
-      // Update progress
       const progress = Math.round((uploadedChunks.size / file.totalChunks) * 100)
       get().updateFile(fileId, {
         progress,
@@ -260,25 +256,10 @@ async function uploadFileChunks(
       throw new Error('Failed to complete upload')
     }
 
-    const completeData = await completeRes.json()
-
     get().updateFile(fileId, {
       status: 'completed',
       progress: 100,
     })
-
-    // Emit WebSocket notification
-    try {
-      const { io } = await import('socket.io-client')
-      const socket = io('/?XTransformPort=3003', {
-        path: '/',
-        transports: ['websocket'],
-      })
-      socket.emit('file-uploaded', completeData.file)
-      socket.disconnect()
-    } catch (e) {
-      console.error('WebSocket notification error:', e)
-    }
 
     onComplete?.()
   } catch (error: unknown) {

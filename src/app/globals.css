@@ -41,10 +41,16 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --color-flow-primary: var(--flow-primary);
+  --color-flow-primary-foreground: var(--flow-primary-foreground);
+  --color-flow-accent: var(--flow-accent);
+  --color-flow-success: var(--flow-success);
+  --color-flow-warning: var(--flow-warning);
+  --color-flow-danger: var(--flow-danger);
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --background: oklch(0.985 0.002 250);
   --foreground: oklch(0.145 0.015 250);
   --card: oklch(1 0.002 250);
@@ -76,6 +82,12 @@
   --sidebar-accent-foreground: oklch(0.25 0.02 250);
   --sidebar-border: oklch(0.91 0.01 250);
   --sidebar-ring: oklch(0.55 0.2 260);
+  --flow-primary: oklch(0.55 0.2 260);
+  --flow-primary-foreground: oklch(0.985 0 0);
+  --flow-accent: oklch(0.6 0.18 200);
+  --flow-success: oklch(0.7 0.18 150);
+  --flow-warning: oklch(0.75 0.15 90);
+  --flow-danger: oklch(0.6 0.24 25);
 }
 
 .dark {
@@ -110,6 +122,12 @@
   --sidebar-accent-foreground: oklch(0.95 0.01 250);
   --sidebar-border: oklch(0.3 0.04 260);
   --sidebar-ring: oklch(0.55 0.22 260);
+  --flow-primary: oklch(0.6 0.22 260);
+  --flow-primary-foreground: oklch(0.98 0 0);
+  --flow-accent: oklch(0.65 0.18 200);
+  --flow-success: oklch(0.75 0.18 150);
+  --flow-warning: oklch(0.8 0.15 90);
+  --flow-danger: oklch(0.65 0.24 25);
 }
 
 @layer base {
@@ -118,6 +136,8 @@
   }
   body {
     @apply bg-background text-foreground;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -139,10 +159,40 @@
   background: oklch(0.5 0.06 260);
 }
 
-/* Animations */
-@keyframes slide-in {
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Flow animations */
+@keyframes flow-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes flow-slide-up {
   from {
-    transform: translateX(100%);
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes flow-slide-in-rtl {
+  from {
+    transform: translateX(-100%);
     opacity: 0;
   }
   to {
@@ -151,8 +201,98 @@
   }
 }
 
-.animate-slide-in {
-  animation: slide-in 0.3s ease-out;
+@keyframes flow-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes flow-scale-in {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes flow-progress-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-flow-slide-up {
+  animation: flow-slide-up 0.4s ease-out;
+}
+
+.animate-flow-slide-in-rtl {
+  animation: flow-slide-in-rtl 0.3s ease-out;
+}
+
+.animate-flow-fade-in {
+  animation: flow-fade-in 0.3s ease-out;
+}
+
+.animate-flow-scale-in {
+  animation: flow-scale-in 0.3s ease-out;
+}
+
+.animate-flow-pulse {
+  animation: flow-pulse 2s ease-in-out infinite;
+}
+
+.animate-flow-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0.6 0.22 260 / 0.3) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: flow-progress-shimmer 1.5s linear infinite;
+}
+
+/* Flow glass card effect */
+.flow-glass {
+  background: oklch(0.17 0.04 260 / 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid oklch(0.3 0.04 260 / 0.5);
+}
+
+.flow-glass-light {
+  background: oklch(1 0.002 250 / 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid oklch(0.91 0.01 250 / 0.5);
+}
+
+/* Focus ring utilities */
+.focus-ring {
+  outline: none;
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid oklch(0.6 0.22 260);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+/* Number columns use tabular nums */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Heading text balance */
+.text-balance {
+  text-wrap: balance;
 }
 
 /* PWA safe area */

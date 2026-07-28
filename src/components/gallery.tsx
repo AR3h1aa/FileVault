@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -28,6 +28,7 @@ import {
   RefreshCw,
   FolderOpen,
 } from 'lucide-react'
+import { animate } from 'animejs'
 
 interface FileRecord {
   id: string
@@ -46,10 +47,10 @@ interface GalleryProps {
 }
 
 const CATEGORY_CONFIG = {
-  all: { label: 'همه', icon: FolderOpen, color: 'text-blue-400' },
-  image: { label: 'تصاویر', icon: Image, color: 'text-green-400' },
-  video: { label: 'ویدیو', icon: Video, color: 'text-purple-400' },
-  audio: { label: 'صوتی', icon: Music, color: 'text-orange-400' },
+  all: { label: 'همه', icon: FolderOpen, color: 'text-flow-primary' },
+  image: { label: 'تصاویر', icon: Image, color: 'text-flow-success' },
+  video: { label: 'ویدیو', icon: Video, color: 'text-flow-accent' },
+  audio: { label: 'صوتی', icon: Music, color: 'text-flow-warning' },
   archive: { label: 'فشرده', icon: FileArchive, color: 'text-yellow-400' },
   document: { label: 'اسناد', icon: FileText, color: 'text-cyan-400' },
   other: { label: 'سایر', icon: File, color: 'text-gray-400' },
@@ -62,6 +63,7 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
   const [loading, setLoading] = useState(true)
   const [activeCategory, setActiveCategory] = useState<Category>('all')
   const [deleting, setDeleting] = useState<string | null>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
 
   const fetchFiles = useCallback(async () => {
     try {
@@ -83,12 +85,39 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
     fetchFiles()
   }, [fetchFiles, onRefreshTrigger])
 
+  // Animate grid items on data change
+  useEffect(() => {
+    if (gridRef.current && files.length > 0 && !loading) {
+      const cards = gridRef.current.querySelectorAll('.gallery-card')
+      animate(cards, {
+        translateY: [30, 0],
+        opacity: [0, 1],
+        scale: [0.95, 1],
+        duration: 400,
+        ease: 'easeOutCubic',
+        delay: 80,
+      })
+    }
+  }, [files, loading])
+
   const handleDelete = async (id: string, name: string) => {
     try {
       setDeleting(id)
       const res = await fetch(`/api/files/${id}`, { method: 'DELETE' })
       if (res.ok) {
-        setFiles((prev) => prev.filter((f) => f.id !== id))
+        // Animate removal
+        const card = document.getElementById(`gallery-${id}`)
+        if (card) {
+          animate(card, {
+            scale: [1, 0.8],
+            opacity: [1, 0],
+            duration: 300,
+            ease: 'easeInCubic',
+            onComplete: () => setFiles((prev) => prev.filter((f) => f.id !== id)),
+          })
+        } else {
+          setFiles((prev) => prev.filter((f) => f.id !== id))
+        }
       }
     } catch (error) {
       console.error('Failed to delete file:', error)
@@ -98,43 +127,43 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
   }
 
   const formatSize = (bytes: number) => {
-    if (bytes === 0) return '0 B'
+    if (bytes === 0) return '0\u00a0B'
     const k = 1024
     const sizes = ['B', 'KB', 'MB', 'GB']
     const i = Math.floor(Math.log(bytes) / Math.log(k))
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))}\u00a0${sizes[i]}`
   }
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr)
-    return date.toLocaleDateString('fa-IR', {
+    return new Intl.DateTimeFormat('fa-IR', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    })
+    }).format(date)
   }
 
   const getFileIcon = (category: string) => {
     const config = CATEGORY_CONFIG[category as Category] || CATEGORY_CONFIG.other
     const Icon = config.icon
-    return <Icon className={`h-8 w-8 ${config.color}`} />
+    return <Icon className={`h-8 w-8 ${config.color}`} aria-hidden="true" />
   }
 
   return (
     <div className="space-y-4">
       {/* Category Tabs */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <Tabs value={activeCategory} onValueChange={(v) => setActiveCategory(v as Category)}>
+        <Tabs value={activeCategory} onValueChange={(v) => setActiveCategory(v as Category)} aria-label="فیلتر فایل\u200cها بر اساس نوع">
           <TabsList className="bg-muted/50 flex-wrap h-auto gap-1 p-1">
             {Object.entries(CATEGORY_CONFIG).map(([key, config]) => (
               <TabsTrigger
                 key={key}
                 value={key}
-                className="text-xs data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+                className="text-xs data-[state=active]:bg-flow-primary data-[state=active]:text-flow-primary-foreground focus-ring"
               >
-                <config.icon className="h-3.5 w-3.5 mr-1" />
+                <config.icon className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
                 {config.label}
               </TabsTrigger>
             ))}
@@ -146,18 +175,19 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
           variant="outline"
           onClick={fetchFiles}
           disabled={loading}
-          className="gap-1"
+          className="gap-1 focus-ring"
+          aria-label="بروزرسانی لیست فایل\u200cها"
         >
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           بروزرسانی
         </Button>
       </div>
 
       {/* Files Grid */}
       {loading && files.length === 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" aria-label="در حال بارگذاری\u2026" role="status">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Card key={i} className="animate-pulse">
+            <Card key={i} className="animate-flow-pulse">
               <div className="aspect-square bg-muted rounded-t-lg" />
               <CardContent className="p-3">
                 <div className="h-4 bg-muted rounded w-3/4 mb-2" />
@@ -167,19 +197,21 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
           ))}
         </div>
       ) : files.length === 0 ? (
-        <div className="text-center py-16">
-          <FolderOpen className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-          <p className="text-lg text-muted-foreground">هنوز فایلی آپلود نشده</p>
-          <p className="text-sm text-muted-foreground mt-1">
-            فایل‌های خود را آپلود کنید تا اینجا نمایش داده شوند
+        <div className="text-center py-16 animate-flow-fade-in" role="status">
+          <FolderOpen className="h-16 w-16 text-muted-foreground mx-auto mb-4" aria-hidden="true" />
+          <p className="text-lg text-muted-foreground text-balance">هنوز فایلی آپلود نشده</p>
+          <p className="text-sm text-muted-foreground mt-1 text-balance">
+            فایل\u200cهای خود را آپلود کنید تا اینجا نمایش داده شوند
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" role="list" aria-label="لیست فایل\u200cها">
           {files.map((file) => (
             <Card
               key={file.id}
-              className="group overflow-hidden hover:shadow-lg transition-all duration-200 hover:border-blue-500/30"
+              id={`gallery-${file.id}`}
+              className="gallery-card group overflow-hidden hover:shadow-lg transition-colors duration-200 hover:border-flow-primary/30 focus-ring"
+              role="listitem"
             >
               {/* Thumbnail / Preview */}
               <div className="relative aspect-square bg-muted/30 flex items-center justify-center overflow-hidden">
@@ -187,6 +219,8 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
                   <img
                     src={`/api/files/${file.id}/thumbnail`}
                     alt={file.originalName}
+                    width={200}
+                    height={200}
                     className="w-full h-full object-cover"
                     loading="lazy"
                   />
@@ -195,7 +229,7 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
                     <VideoThumbnail fileId={file.id} hasThumbnail={file.hasThumbnail} />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <div className="w-12 h-12 bg-black/50 rounded-full flex items-center justify-center">
-                        <Video className="h-6 w-6 text-white" />
+                        <Video className="h-6 w-6 text-white" aria-hidden="true" />
                       </div>
                     </div>
                   </div>
@@ -203,6 +237,8 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
                   <img
                     src={`/api/files/${file.id}/download`}
                     alt={file.originalName}
+                    width={200}
+                    height={200}
                     className="w-full h-full object-cover"
                     loading="lazy"
                   />
@@ -216,14 +252,15 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
                 )}
 
                 {/* Overlay Actions */}
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-200 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-200 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
                   <Button
                     size="icon"
                     variant="secondary"
-                    className="h-10 w-10 rounded-full bg-white/90 hover:bg-white text-black"
+                    className="h-10 w-10 rounded-full bg-white/90 hover:bg-white text-black focus-ring"
                     onClick={() => window.open(`/api/files/${file.id}/download`, '_blank')}
+                    aria-label={`دانلود ${file.originalName}`}
                   >
-                    <Download className="h-5 w-5" />
+                    <Download className="h-5 w-5" aria-hidden="true" />
                   </Button>
 
                   <AlertDialog>
@@ -231,24 +268,25 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
                       <Button
                         size="icon"
                         variant="secondary"
-                        className="h-10 w-10 rounded-full bg-white/90 hover:bg-white text-red-600"
+                        className="h-10 w-10 rounded-full bg-white/90 hover:bg-white text-flow-danger focus-ring"
                         disabled={deleting === file.id}
+                        aria-label={`حذف ${file.originalName}`}
                       >
-                        <Trash2 className="h-5 w-5" />
+                        <Trash2 className="h-5 w-5" aria-hidden="true" />
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent>
+                    <AlertDialogContent className="overscroll-contain">
                       <AlertDialogHeader>
                         <AlertDialogTitle>حذف فایل</AlertDialogTitle>
                         <AlertDialogDescription>
-                          آیا از حذف فایل &quot;{file.originalName}&quot; مطمئن هستید؟ این عمل قابل بازگشت نیست.
+                          آیا از حذف فایل &ldquo;{file.originalName}&rdquo; مطمئن هستید؟ این عمل قابل بازگشت نیست.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>انصراف</AlertDialogCancel>
                         <AlertDialogAction
                           onClick={() => handleDelete(file.id, file.originalName)}
-                          className="bg-red-600 hover:bg-red-700 text-white"
+                          className="bg-flow-danger hover:bg-flow-danger/90 text-white"
                         >
                           حذف
                         </AlertDialogAction>
@@ -271,8 +309,8 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
                   {file.originalName}
                 </p>
                 <div className="flex items-center justify-between mt-1">
-                  <span className="text-xs text-muted-foreground">{formatSize(file.size)}</span>
-                  <span className="text-xs text-muted-foreground">{formatDate(file.createdAt)}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{formatSize(file.size)}</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{formatDate(file.createdAt)}</span>
                 </div>
               </CardContent>
             </Card>
@@ -283,12 +321,10 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
   )
 }
 
-// Video thumbnail component - tries server thumbnail first, falls back to icon
+// Video thumbnail component
 function VideoThumbnail({ fileId, hasThumbnail }: { fileId: string; hasThumbnail: boolean }) {
   const thumbnailSrc = hasThumbnail ? `/api/files/${fileId}/thumbnail` : null
   const [error, setError] = useState(false)
-
-  // Try to load thumbnail from server when no known thumbnail exists
   const [serverThumbAvailable, setServerThumbAvailable] = useState(false)
 
   useEffect(() => {
@@ -319,7 +355,9 @@ function VideoThumbnail({ fileId, hasThumbnail }: { fileId: string; hasThumbnail
     return (
       <img
         src={finalSrc}
-        alt="Video thumbnail"
+        alt="پیش\u200cنمایش ویدیو"
+        width={200}
+        height={200}
         className="w-full h-full object-cover"
         loading="lazy"
         onError={() => setError(true)}
@@ -328,8 +366,8 @@ function VideoThumbnail({ fileId, hasThumbnail }: { fileId: string; hasThumbnail
   }
 
   return (
-    <div className="w-full h-full bg-gradient-to-br from-purple-900/30 to-blue-900/30 flex items-center justify-center">
-      <Video className="h-12 w-12 text-purple-400/50" />
+    <div className="w-full h-full bg-gradient-to-br from-flow-accent/30 to-flow-primary/30 flex items-center justify-center">
+      <Video className="h-12 w-12 text-flow-accent/50" aria-hidden="true" />
     </div>
   )
 }
