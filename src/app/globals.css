@@ -88,6 +88,11 @@
   --flow-success: oklch(0.7 0.18 150);
   --flow-warning: oklch(0.75 0.15 90);
   --flow-danger: oklch(0.6 0.24 25);
+  --shadow-glow: 0 0 20px oklch(0.55 0.2 260 / 0.15);
+  --shadow-card: 0 1px 3px oklch(0 0 0 / 0.06), 0 1px 2px oklch(0 0 0 / 0.04);
+  --shadow-card-hover: 0 10px 25px oklch(0 0 0 / 0.08), 0 4px 10px oklch(0 0 0 / 0.04);
+  --shadow-dropdown: 0 10px 25px oklch(0 0 0 / 0.1), 0 4px 10px oklch(0 0 0 / 0.04);
+  --shadow-modal: 0 25px 50px oklch(0 0 0 / 0.15);
 }
 
 .dark {
@@ -128,6 +133,11 @@
   --flow-success: oklch(0.75 0.18 150);
   --flow-warning: oklch(0.8 0.15 90);
   --flow-danger: oklch(0.65 0.24 25);
+  --shadow-glow: 0 0 20px oklch(0.6 0.22 260 / 0.2);
+  --shadow-card: 0 1px 3px oklch(0 0 0 / 0.2), 0 1px 2px oklch(0 0 0 / 0.15);
+  --shadow-card-hover: 0 10px 25px oklch(0 0 0 / 0.3), 0 4px 10px oklch(0 0 0 / 0.2);
+  --shadow-dropdown: 0 10px 25px oklch(0 0 0 / 0.4), 0 4px 10px oklch(0 0 0 / 0.2);
+  --shadow-modal: 0 25px 50px oklch(0 0 0 / 0.5);
 }
 
 @layer base {
@@ -169,67 +179,78 @@
   }
 }
 
-/* Flow animations */
+/* ===== Animation Keyframes ===== */
+
+/* Notification toast auto-dismiss progress */
+@keyframes shrink-width {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+/* Flow originals */
 @keyframes flow-pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
 }
 
 @keyframes flow-slide-up {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
 }
 
 @keyframes flow-slide-in-rtl {
-  from {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
+  from { transform: translateX(-100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
 }
 
 @keyframes flow-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes flow-scale-in {
-  from {
-    transform: scale(0.9);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 @keyframes flow-progress-shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
+/* New refined animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.05); opacity: 0.2; }
+  100% { transform: scale(1); opacity: 0.5; }
+}
+
+@keyframes shimmer-bg {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes slide-down {
+  from { transform: translateY(-10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes progress-stripe {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(400%); }
+}
+
+/* Animation utility classes */
 .animate-flow-slide-up {
   animation: flow-slide-up 0.4s ease-out;
 }
@@ -261,17 +282,132 @@
   animation: flow-progress-shimmer 1.5s linear infinite;
 }
 
-/* Flow glass card effect */
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: float-slow 4s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s ease-in-out infinite;
+}
+
+.animate-shimmer-bg {
+  background: linear-gradient(
+    90deg,
+    oklch(0.96 0.01 250) 0%,
+    oklch(0.98 0.005 250) 50%,
+    oklch(0.96 0.01 250) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-bg 1.5s ease-in-out infinite;
+}
+
+.dark .animate-shimmer-bg {
+  background: linear-gradient(
+    90deg,
+    oklch(0.22 0.04 260) 0%,
+    oklch(0.25 0.04 260) 50%,
+    oklch(0.22 0.04 260) 100%
+  );
+  background-size: 200% 100%;
+}
+
+.animate-slide-down {
+  animation: slide-down 0.3s ease-out;
+}
+
+/* ===== Splash Screen Animations ===== */
+
+@keyframes splash-ring-rotate {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes splash-dot-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.3;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ===== Glassmorphism Effects ===== */
+
 .flow-glass {
-  background: oklch(0.17 0.04 260 / 0.8);
-  backdrop-filter: blur(12px);
-  border: 1px solid oklch(0.3 0.04 260 / 0.5);
+  background: oklch(0.17 0.04 260 / 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid oklch(0.3 0.04 260 / 0.3);
 }
 
 .flow-glass-light {
-  background: oklch(1 0.002 250 / 0.8);
-  backdrop-filter: blur(12px);
-  border: 1px solid oklch(0.91 0.01 250 / 0.5);
+  background: oklch(1 0.002 250 / 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid oklch(0.91 0.01 250 / 0.3);
+}
+
+/* Enhanced glass with stronger blur */
+.flow-glass-strong {
+  background: oklch(0.17 0.04 260 / 0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid oklch(0.3 0.04 260 / 0.2);
+}
+
+.flow-glass-light-strong {
+  background: oklch(1 0.002 250 / 0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid oklch(0.91 0.01 250 / 0.2);
+}
+
+/* ===== Card & Shadow Utilities ===== */
+
+.card-shadow {
+  box-shadow: var(--shadow-card);
+}
+
+.card-shadow-hover {
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.card-shadow-hover:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+.glow-ring {
+  box-shadow: var(--shadow-glow);
+}
+
+/* ===== Drop Zone Checkered Background ===== */
+
+.dropzone-checkered {
+  background-image:
+    linear-gradient(45deg, oklch(0.91 0.01 250 / 0.4) 25%, transparent 25%),
+    linear-gradient(-45deg, oklch(0.91 0.01 250 / 0.4) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, oklch(0.91 0.01 250 / 0.4) 75%),
+    linear-gradient(-45deg, transparent 75%, oklch(0.91 0.01 250 / 0.4) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+}
+
+.dark .dropzone-checkered {
+  background-image:
+    linear-gradient(45deg, oklch(0.25 0.04 260 / 0.4) 25%, transparent 25%),
+    linear-gradient(-45deg, oklch(0.25 0.04 260 / 0.4) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, oklch(0.25 0.04 260 / 0.4) 75%),
+    linear-gradient(-45deg, transparent 75%, oklch(0.25 0.04 260 / 0.4) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
 }
 
 /* Focus ring utilities */
@@ -280,7 +416,7 @@
 }
 
 .focus-ring:focus-visible {
-  outline: 2px solid oklch(0.6 0.22 260);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
   border-radius: var(--radius);
 }
@@ -293,6 +429,13 @@
 /* Heading text balance */
 .text-balance {
   text-wrap: balance;
+}
+
+/* Smooth transitions base — explicit properties only, never "all" */
+.smooth-transition {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 0.2s;
 }
 
 /* PWA safe area */

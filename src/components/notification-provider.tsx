@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, createContext, useContext, useCallback } from 'react'
 import { v4 as uuidv4 } from 'uuid'
+import { Check, X } from 'lucide-react'
 import { animate } from 'animejs'
 
 interface Notification {
@@ -18,6 +19,7 @@ interface Notification {
 interface NotificationContextType {
   notifications: Notification[]
   dismiss: (id: string) => void
+  addNotification: (type: Notification['type'], data: Notification['data']) => void
   requestPermission: () => void
   hasPermission: boolean
 }
@@ -25,11 +27,14 @@ interface NotificationContextType {
 const NotificationContext = createContext<NotificationContextType>({
   notifications: [],
   dismiss: () => {},
+  addNotification: () => {},
   requestPermission: () => {},
   hasPermission: false,
 })
 
 export const useNotifications = () => useContext(NotificationContext)
+
+const DISMISS_DURATION = 5000
 
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -40,6 +45,17 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     return false
   })
   const toastContainerRef = useRef<HTMLDivElement>(null)
+  const timersRef = useRef<Map<string, { timer: ReturnType<typeof setTimeout>; startTime: number; remaining: number }>>(new Map())
+  const mountedRef = useRef(true)
+
+  // Cleanup timers on unmount
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false
+      timersRef.current.forEach((data) => clearTimeout(data.timer))
+      timersRef.current.clear()
+    }
+  }, [])
 
   const addNotification = useCallback((type: Notification['type'], data: Notification['data']) => {
     const notification: Notification = {
@@ -57,10 +73,42 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       new window.Notification(title, { body, icon: '/logo.svg' })
     }
 
-    // Auto-dismiss after 5 seconds
-    setTimeout(() => {
-      setNotifications((prev) => prev.filter((n) => n.id !== notification.id))
-    }, 5000)
+    // Start auto-dismiss timer
+    timersRef.current.set(notification.id, {
+      timer: setTimeout(() => {
+        if (mountedRef.current) {
+          dismissToast(notification.id)
+        }
+      }, DISMISS_DURATION),
+      startTime: Date.now(),
+      remaining: DISMISS_DURATION,
+    })
+  }, [])
+
+  const dismissToast = useCallback((id: string) => {
+    // Clear timer
+    const timerData = timersRef.current.get(id)
+    if (timerData) {
+      clearTimeout(timerData.timer)
+      timersRef.current.delete(id)
+    }
+
+    // Animate out
+    const toast = document.getElementById(`toast-${id}`)
+    if (toast) {
+      animate(toast, {
+        translateX: [0, 60],
+        opacity: [1, 0],
+        scale: [1, 0.9],
+        duration: 250,
+        ease: 'inCubic',
+        onComplete: () => {
+          setNotifications((prev) => prev.filter((n) => n.id !== id))
+        },
+      })
+    } else {
+      setNotifications((prev) => prev.filter((n) => n.id !== id))
+    }
   }, [])
 
   const requestPermission = useCallback(async () => {
@@ -71,39 +119,50 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   }, [])
 
   const dismiss = useCallback((id: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id))
-  }, [])
+    dismissToast(id)
+  }, [dismissToast])
 
-  // Animate toasts on mount
+  // Animate toasts entering (newest at the top of visual stack = last in DOM if using flex-col-reverse)
   useEffect(() => {
     if (toastContainerRef.current && notifications.length > 0) {
-      const newestToast = toastContainerRef.current.lastElementChild
+      const newestToast = toastContainerRef.current.querySelector('[id^="toast-"]')
       if (newestToast) {
         animate(newestToast, {
-          translateX: [-40, 0],
+          translateX: [40, 0],
           opacity: [0, 1],
-          duration: 400,
-          ease: 'easeOutCubic',
+          scale: [0.95, 1],
+          duration: 350,
+          ease: 'outCubic',
         })
       }
     }
   }, [notifications])
 
   return (
-    <NotificationContext.Provider value={{ notifications, dismiss, requestPermission, hasPermission }}>
+    <NotificationContext.Provider value={{ notifications, dismiss, addNotification, requestPermission, hasPermission }}>
       {children}
-      {/* Toast Notifications */}
+
+      {/* Toast Notifications - stacked bottom-right for desktop, top for mobile */}
       <div
         ref={toastContainerRef}
         role="status"
         aria-live="polite"
         aria-label="اعلان‌ها"
-        className="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm"
+        className="fixed bottom-4 sm:bottom-6 right-4 sm:right-6 z-50 flex flex-col-reverse gap-2.5 max-w-sm w-[calc(100%-2rem)] sm:w-80 pointer-events-none"
       >
         {notifications.map((n) => (
           <div
             key={n.id}
-            className="flow-glass dark:flow-glass light:flow-glass-light rounded-xl px-4 py-3 shadow-lg flex items-center gap-3 cursor-pointer focus-ring"
+            id={`toast-${n.id}`}
+            className={`
+              pointer-events-auto
+              ${n.type === 'file-uploaded'
+                ? 'bg-gradient-to-r from-flow-primary/10 to-transparent dark:from-flow-primary/5'
+                : 'bg-gradient-to-r from-flow-danger/10 to-transparent dark:from-flow-danger/5'
+              }
+              bg-card/95 backdrop-blur-xl border border-border/50 rounded-xl shadow-lg overflow-hidden
+              cursor-pointer focus-ring
+            `}
             onClick={() => dismiss(n.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -114,30 +173,62 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
             tabIndex={0}
             aria-label={`${n.type === 'file-uploaded' ? 'فایل جدید آپلود شد' : 'فایل حذف شد'}: ${n.data.originalName || 'نامشخص'}. کلیک برای بستن.`}
           >
-            <span className="text-lg" aria-hidden="true">
-              {n.type === 'file-uploaded' ? '\uD83D\uDCC1' : '\uD83D\uDDD1\uFE0F'}
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
-                {n.type === 'file-uploaded' ? 'فایل جدید آپلود شد' : 'فایل حذف شد'}
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                {n.data.originalName || 'نامشخص'}
-              </p>
+            <div className="flex items-center gap-3 px-4 py-3">
+              {/* Icon */}
+              <div
+                className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
+                  n.type === 'file-uploaded'
+                    ? 'bg-flow-primary/15 text-flow-primary'
+                    : 'bg-flow-danger/15 text-flow-danger'
+                }`}
+                aria-hidden="true"
+              >
+                {n.type === 'file-uploaded'
+                  ? <Check className="h-4 w-4" strokeWidth={3} />
+                  : <X className="h-4 w-4" strokeWidth={3} />
+                }
+              </div>
+
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">
+                  {n.type === 'file-uploaded' ? 'فایل جدید آپلود شد' : 'فایل حذف شد'}
+                </p>
+                <p className="text-xs text-muted-foreground truncate mt-0.5">
+                  {n.data.originalName || 'نامشخص'}
+                </p>
+              </div>
+
+              {/* Close button */}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  dismiss(n.id)
+                }}
+                className="flex-shrink-0 text-muted-foreground/50 hover:text-foreground smooth-transition focus-ring p-0.5 rounded"
+                aria-label="بستن اعلان"
+              >
+                <X className="h-3 w-3" aria-hidden="true" strokeWidth={2} />
+              </button>
             </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                dismiss(n.id)
-              }}
-              className="text-muted-foreground hover:text-foreground focus-ring p-1"
-              aria-label="بستن اعلان"
-            >
-              <span aria-hidden="true">\u2715</span>
-            </button>
+
+            {/* Auto-dismiss progress bar */}
+            <div className="h-0.5 bg-muted/50 w-full">
+              <div
+                className={`h-full rounded-full ${
+                  n.type === 'file-uploaded' ? 'bg-flow-primary/40' : 'bg-flow-danger/40'
+                }`}
+                style={{
+                  animation: `shrink-width ${DISMISS_DURATION}ms linear forwards`,
+                  transformOrigin: 'right center',
+                }}
+              />
+            </div>
           </div>
         ))}
       </div>
+
+
     </NotificationContext.Provider>
   )
 }
