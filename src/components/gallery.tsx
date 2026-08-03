@@ -313,7 +313,7 @@ export function Gallery({ onRefreshTrigger }: GalleryProps) {
                 )}
 
                 {/* Overlay Actions */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent opacity-0 group-hover:opacity-100 smooth-transition flex items-end justify-center p-3 gap-2">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 smooth-transition flex items-end justify-center p-3 gap-2">
                   <Button
                     size="icon"
                     variant="secondary"
