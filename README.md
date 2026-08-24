@@ -1,181 +1,174 @@
 <p align="center">
-  <img src="public/logo.svg" alt="FileFlow logo" width="64" height="64">
+  <img src="assets/readme/hero.svg" width="100%" alt="FileFlow — Self-hosted file transfer with chunked upload, pause/resume, and real-time notifications">
 </p>
 
-# FileFlow — Easy File Transfer
+<br/>
 
-A self-hosted file upload and gallery application with chunked upload, pause/resume, parallel uploads, automatic thumbnails, and real-time WebSocket notifications. Built with a Persian-first RTL interface and a sleek dark-blue theme.
+<p align="center">
+  <strong>Self-hosted file upload &amp; gallery</strong> with chunked transfer, pause/resume, parallel uploads, automatic thumbnails, and real-time WebSocket notifications.<br/>
+  Built with a Persian-first RTL interface and a sleek dark-blue theme.
+</p>
 
-> **FileFlow** (پروژه قبلی: FileVault) — انتقال فایل آسان و سریع
-
-## Features
+<p align="center">
+  <img src="assets/readme/section-features.svg" width="100%" alt="Features section">
+</p>
 
 | Feature | Description |
 |---|---|
-| **Chunked Upload** | Files are split into 1 MB chunks and uploaded individually, enabling reliable large-file transfers even on unstable connections |
-| **Pause & Resume** | Any upload can be paused mid-transfer and resumed later — already-uploaded chunks are skipped automatically |
-| **Parallel Uploads** | Upload multiple files simultaneously (toggle on/off); sequential mode processes files one at a time |
-| **File Gallery** | Browse uploaded files in a responsive card grid with category tabs (images, video, audio, archives, documents, other) |
-| **Automatic Thumbnails** | Images and videos get server-generated thumbnails via Sharp; thumbnails appear in gallery cards |
-| **Real-time Notifications** | WebSocket-powered push notifications notify all connected clients when files are uploaded or deleted |
-| **Dark/Light Theme** | Blue-accented dark mode by default with full light-mode toggle via `next-themes` |
-| **PWA Support** | Installable as a Progressive Web App with `manifest.json` and service worker integration |
-| **RTL Layout** | Full right-to-left Persian (Farsi) interface with proper `dir="rtl"` and localized date formatting |
+| **Chunked Upload** | Files split into 1 MB chunks — reliable large-file transfers even on unstable connections |
+| **Pause &amp; Resume** | Pause mid-transfer, resume later. Already-uploaded chunks are skipped automatically |
+| **Parallel Uploads** | Upload multiple files simultaneously, or toggle sequential mode |
+| **File Gallery** | Responsive card grid with category tabs (images, video, audio, archives, documents, other) |
+| **Auto Thumbnails** | Images and videos get server-generated thumbnails via Sharp |
+| **Real-time Notifications** | WebSocket push notifications when files are uploaded or deleted |
+| **Dark / Light Theme** | Blue-accented dark mode by default with full light-mode toggle |
+| **PWA Support** | Installable as a Progressive Web App with manifest and service worker |
+| **RTL Layout** | Full right-to-left Persian (Farsi) interface with localized date formatting |
 
-## Quickstart
+---
+
+## How It Works
+
+The upload system splits files into 1 MB chunks for reliable transfer. Here's the flow:
+
+```
+┌──────────┐     ┌──────────────────┐     ┌──────────────┐     ┌────────────┐
+│  Client   │────▶│  /api/upload/init │────▶│ upload/chunk │────▶│  complete  │
+│           │     │  (metadata)       │     │ (1 MB each)  │     │ (assemble) │
+└──────────┘     └──────────────────┘     └──────────────┘     └────────────┘
+                                                                 │
+                                                          ┌──────▼──────┐
+                                                          │  Sharp thumb │
+                                                          │  SQLite rec  │
+                                                          │  WebSocket  │
+                                                          └─────────────┘
+```
+
+1. **Init** — Client sends file metadata. If a previous session exists, the server returns which chunks are already uploaded (resume support).
+2. **Chunk** — Each chunk is sent as multipart POST. Server tracks progress in an in-memory map.
+3. **Complete** — All chunks assembled into the final file. Thumbnail generated for images/videos. Database record created.
+4. **Notify** — WebSocket event broadcasts to all connected clients.
+
+> [!TIP]
+> Stale upload sessions (inactive for 24+ hours) are cleaned up automatically.
+
+---
+
+## Quick Start
 
 ### Prerequisites
 
-- **Node.js** 18+ or **Bun**
+- **Node.js 18+** or **Bun**
 - **SQLite** (auto-created by Prisma)
 
-### 1. Install dependencies
+### Install &amp; Run
 
 ```bash
+# Clone and install
+git clone <your-repo-url>
+cd fileflow
 bun install
-# or
-npm install
-```
 
-### 2. Set up the database
-
-Create a `.env` file in the project root:
-
-```env
-DATABASE_URL="file:./db/custom.db"
-```
-
-Then push the Prisma schema:
-
-```bash
+# Set up database
+echo 'DATABASE_URL="file:./db/custom.db"' > .env
 bun run db:push
-# or
-npx prisma db push
-```
 
-### 3. Start the main app
-
-```bash
+# Start the app
 bun run dev
-# or
-npm run dev
 ```
 
 The app runs on `http://localhost:3000`.
 
-### 4. Start the notification service (optional)
-
-In a separate terminal:
+### Optional: Notification Service
 
 ```bash
 cd mini-services/notification-service
 npm install
 node index.ts
-# or
-bun run dev
 ```
 
-The WebSocket notification server runs on port `3003`.
+The WebSocket notification server runs on port `3003`. The app works without it — you just won't get real-time push notifications.
 
-> [!NOTE]
-> The notification service is optional — the app works without it, but you won't receive real-time push notifications when files are uploaded or deleted from other clients.
+---
 
-## Architecture
+## Project Structure
 
 ```
 src/
 ├── app/
-│   ├── page.tsx                  # Main page (Upload tab + Gallery tab)
-│   ├── layout.tsx                # Root layout with ThemeProvider, RTL, PWA meta
-│   ├── globals.css               # Styles and blue-dark theme tokens
+│   ├── page.tsx                  # Main page (Upload + Gallery tabs)
+│   ├── layout.tsx                # Root layout with ThemeProvider, RTL, PWA
 │   └── api/
-│       ├── upload/
-│       │   ├── init/route.ts     # Initialize or resume a chunked upload session
-│       │   ├── chunk/route.ts    # Receive an individual chunk
-│       │   ├── complete/route.ts # Assemble chunks into final file + generate thumbnail
+│       ├── upload/               # Chunked upload endpoints
+│       │   ├── init/route.ts     # Initialize or resume session
+│       │   ├── chunk/route.ts    # Receive individual chunk
+│       │   ├── complete/route.ts # Assemble + thumbnail + DB record
 │       │   └── status/route.ts   # Query upload progress
-│       └── files/
+│       └── files/                # File gallery endpoints
 │           ├── route.ts          # List files (with category filter)
-│           └── [id]/
-│               ├── route.ts          # Delete a file
-│               ├── download/route.ts # Download original file
-│               └── thumbnail/route.ts # Serve generated thumbnail
+│           └── [id]/             # Delete, download, thumbnail
 ├── components/
-│   ├── upload-zone.tsx           # Drag-drop zone + upload list with progress bars
-│   ├── gallery.tsx               # File gallery with category tabs + delete dialogs
-│   ├── notification-provider.tsx # WebSocket notification context + toast + browser push
-│   └── ui/                       # shadcn/ui component library
-└── lib/
-    ├── upload-client.ts          # Zustand client-side upload store (chunked upload logic)
-    ├── upload-store.ts           # Server-side in-memory upload state tracker
-    ├── db.ts                     # Prisma client singleton
-    └── utils.ts                  # Utility helpers (cn, etc.)
-├── prisma/
-│   └── schema.prisma             # SQLite schema (FileRecord model)
-├── mini-services/
-│   └── notification-service/     # Standalone Socket.io WebSocket server
-│       ├── index.ts              # Broadcasts file-uploaded / file-deleted events
-│       └── package.json
-└── public/
-    ├── logo.svg                  # App logo
-    ├── manifest.json             # PWA manifest
-    └── robots.txt
+│   ├── upload-zone.tsx           # Drag-drop + upload list with progress
+│   ├── gallery.tsx               # Gallery with category tabs + delete
+│   └── notification-provider.tsx # WebSocket context + toast + browser push
+├── lib/
+│   ├── upload-client.ts          # Zustand upload store (client-side)
+│   ├── upload-store.ts           # Server-side in-memory state tracker
+│   └── db.ts                     # Prisma client singleton
+├── prisma/schema.prisma          # SQLite schema
+└── mini-services/
+    └── notification-service/     # Standalone Socket.io server
 ```
 
-## API Endpoints
+---
 
-### Upload Flow
+## API Reference
+
+### Upload
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/api/upload/init` | `POST` | Initialize a new upload session or resume an existing one; returns list of already-uploaded chunk indices |
-| `/api/upload/chunk` | `POST` | Upload a single 1 MB chunk (multipart form: `fileId`, `chunkIndex`, `chunk`) |
-| `/api/upload/complete` | `POST` | Assemble all chunks into the final file, generate thumbnail, create database record |
-| `/api/upload/status` | `GET` | Query current upload status for a given `fileId` |
+| `/api/upload/init` | `POST` | Initialize or resume a chunked upload session |
+| `/api/upload/chunk` | `POST` | Upload a single 1 MB chunk (multipart: `fileId`, `chunkIndex`, `chunk`) |
+| `/api/upload/complete` | `POST` | Assemble chunks, generate thumbnail, create DB record |
+| `/api/upload/status` | `GET` | Query current upload progress for a `fileId` |
 
-### File Gallery
+### Files
 
 | Endpoint | Method | Description |
 |---|---|---|
 | `/api/files` | `GET` | List files with optional `?category=` and `?limit=` filters |
 | `/api/files/[id]` | `DELETE` | Delete a file (marks as deleted in DB + removes from disk) |
 | `/api/files/[id]/download` | `GET` | Stream the original file for download |
-| `/api/files/[id]/thumbnail` | `GET` | Serve the auto-generated thumbnail image |
+| `/api/files/[id]/thumbnail` | `GET` | Serve the auto-generated thumbnail |
 
-## Tech Stack
+---
 
-- **Next.js 16** (App Router) + TypeScript
-- **Tailwind CSS 4** + shadcn/ui
-- **Prisma** with SQLite
-- **Zustand** (client-side upload state management)
-- **Socket.io** (real-time notifications)
-- **Sharp** (server-side thumbnail generation)
-- **next-themes** (dark/light mode)
-- **Framer Motion** (UI animations)
-- **Caddy** (production reverse proxy config included)
+<p align="center">
+  <img src="assets/readme/section-techstack.svg" width="100%" alt="Tech Stack section">
+</p>
 
-## Chunked Upload Details
+| Layer | Technology |
+|---|---|
+| **Framework** | Next.js 16 (App Router) + TypeScript |
+| **Styling** | Tailwind CSS 4 + shadcn/ui |
+| **Database** | Prisma + SQLite |
+| **State** | Zustand (client-side upload state) |
+| **Real-time** | Socket.io (WebSocket notifications) |
+| **Thumbnails** | Sharp (server-side image processing) |
+| **Theme** | next-themes (dark/light mode) |
+| **Animation** | Framer Motion + anime.js |
+| **Proxy** | Caddy (production reverse proxy config included) |
 
-The upload system splits files into 1 MB chunks for reliable transfer over unreliable connections. The flow is:
-
-1. **Init** — Client sends file metadata (name, MIME type, size, total chunks) to `/api/upload/init`. If a previous session exists for the same `fileId`, the server returns which chunks have already been uploaded, allowing seamless resume.
-
-2. **Chunk transfer** — Each chunk is sent as a multipart POST to `/api/upload/chunk`. The server stores chunks in a temporary directory and tracks progress in an in-memory map.
-
-3. **Complete** — Once all chunks are received, `/api/upload/complete` assembles them into the final file, generates a thumbnail (for images/videos via Sharp), and creates a `FileRecord` in the database.
-
-4. **Notification** — After successful upload, a WebSocket event is emitted to notify all connected clients about the new file.
-
-> [!TIP]
-> Stale upload sessions (inactive for 24+ hours) are automatically cleaned up by the server's upload state manager.
+---
 
 ## Production Deployment
 
-The project includes a `Caddyfile` for production deployment with Caddy as a reverse proxy. The build script generates a standalone output:
+The project includes a `Caddyfile` for production deployment. The build script generates a standalone output:
 
 ```bash
 bun run build
 NODE_ENV=production bun .next/standalone/server.js
 ```
 
-The standalone build copies static assets and the `public` directory into the output bundle, so no additional file serving setup is needed.
+The standalone build copies static assets and the `public` directory into the output bundle — no additional file serving setup needed.
