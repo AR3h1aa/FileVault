@@ -1,247 +1,121 @@
 <svg xmlns="http://www.w3.org/2000/svg"
      width="1200" height="380" viewBox="0 0 1200 380"
      role="img" aria-labelledby="title desc">
-  <title id="title">FileFlow — Self-hosted file transfer with chunked upload</title>
-  <desc id="desc">FileFlow is a self-hosted file upload and gallery application featuring chunked upload, pause/resume, parallel uploads, automatic thumbnails, and real-time WebSocket notifications.</desc>
+  <title id="title">FileVault</title>
+  <desc id="desc">Self-hosted file upload and gallery with chunked transfer, pause/resume, parallel uploads, and real-time WebSocket notifications.</desc>
 
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#060e1f"/>
-      <stop offset="100%" stop-color="#0d1b30"/>
-    </linearGradient>
-    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1a8cff" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#1a8cff" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="accent-grad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1a8cff"/>
-      <stop offset="100%" stop-color="#00b894"/>
-    </linearGradient>
-    <linearGradient id="chunk-fill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#1a8cff" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="#1a8cff" stop-opacity="0.08"/>
-    </linearGradient>
-    <linearGradient id="done-fill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#00b894" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="#00b894" stop-opacity="0.08"/>
-    </linearGradient>
-    <filter id="blur-glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="30" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
     <clipPath id="hero-clip">
       <rect width="1200" height="380" rx="20"/>
     </clipPath>
   </defs>
 
-  <!-- Background -->
   <g clip-path="url(#hero-clip)">
-    <rect width="1200" height="380" fill="url(#bg)"/>
+    <!-- Background -->
+    <rect width="1200" height="380" fill="#0B1628"/>
 
-    <!-- Subtle glow orbs -->
-    <circle cx="260" cy="190" r="180" fill="url(#glow)" opacity="0.6"/>
-    <circle cx="950" cy="100" r="120" fill="#1a8cff" opacity="0.04"/>
-    <circle cx="1050" cy="280" r="100" fill="#00b894" opacity="0.03"/>
-
-    <!-- Grid dots pattern — subtle -->
-    <g opacity="0.06" fill="#ffffff">
-      <circle cx="60" cy="40" r="1.2"/>
-      <circle cx="60" cy="80" r="1.2"/>
-      <circle cx="60" cy="120" r="1.2"/>
-      <circle cx="60" cy="160" r="1.2"/>
-      <circle cx="60" cy="200" r="1.2"/>
-      <circle cx="60" cy="240" r="1.2"/>
-      <circle cx="60" cy="280" r="1.2"/>
-      <circle cx="60" cy="320" r="1.2"/>
-      <circle cx="100" cy="40" r="1.2"/>
-      <circle cx="100" cy="80" r="1.2"/>
-      <circle cx="100" cy="120" r="1.2"/>
-      <circle cx="100" cy="160" r="1.2"/>
-      <circle cx="100" cy="200" r="1.2"/>
-      <circle cx="100" cy="240" r="1.2"/>
-      <circle cx="100" cy="280" r="1.2"/>
-      <circle cx="100" cy="320" r="1.2"/>
+    <!-- Subtle grid -->
+    <g opacity="0.04" stroke="#60A5FA" stroke-width="0.5">
+      <line x1="0" y1="95" x2="1200" y2="95"/>
+      <line x1="0" y1="190" x2="1200" y2="190"/>
+      <line x1="0" y1="285" x2="1200" y2="285"/>
     </g>
 
-    <!-- Thin horizontal rule -->
-    <line x1="0" y1="0" x2="1200" y2="0" stroke="#1a8cff" stroke-opacity="0.2" stroke-width="2"/>
-  </g>
+    <!-- Right side: Upload progress visualization -->
+    <g transform="translate(760 40)">
+      <!-- Upload card 1 -->
+      <g>
+        <rect width="380" height="72" rx="10" fill="#111D32" stroke="#1E3A5F" stroke-width="0.5"/>
+        <!-- File icon -->
+        <rect x="16" y="16" width="32" height="40" rx="4" fill="#60A5FA" opacity="0.15"/>
+        <text x="32" y="42" text-anchor="middle" font-family="'SF Mono', Menlo, monospace" font-size="14" fill="#60A5FA" opacity="0.6">PDF</text>
+        <!-- File info -->
+        <text x="60" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">design-spec.pdf</text>
+        <text x="60" y="50" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#64748B">2.4 MB · 3/3 chunks</text>
+        <!-- Progress bar -->
+        <rect x="60" y="58" width="296" height="4" rx="2" fill="#1E3A5F"/>
+        <rect x="60" y="58" width="296" height="4" rx="2" fill="#4ADE80"/>
+        <!-- Status -->
+        <text x="364" y="38" text-anchor="end" font-family="'SF Mono', Menlo, monospace" font-size="12" fill="#4ADE80">✓</text>
+      </g>
 
-  <!-- ==================== LEFT SIDE: Title & Description ==================== -->
-  <g transform="translate(80 80)">
-    <!-- Category eyebrow -->
-    <text x="0" y="0"
-          font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-          font-size="16" font-weight="500" fill="#1a8cff" letter-spacing="3" text-transform="uppercase">
-      SELF-HOSTED FILE TRANSFER
-    </text>
+      <!-- Upload card 2 (in progress) -->
+      <g transform="translate(0 84)">
+        <rect width="380" height="72" rx="10" fill="#111D32" stroke="#1E3A5F" stroke-width="0.5"/>
+        <rect x="16" y="16" width="32" height="40" rx="4" fill="#F59E0B" opacity="0.15"/>
+        <text x="32" y="42" text-anchor="middle" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#F59E0B" opacity="0.6">ZIP</text>
+        <text x="60" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">project-backup.zip</text>
+        <text x="60" y="50" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#64748B">18.7 MB · 12/24 chunks</text>
+        <rect x="60" y="58" width="296" height="4" rx="2" fill="#1E3A5F"/>
+        <rect x="60" y="58" width="148" height="4" rx="2" fill="#F59E0B"/>
+        <text x="364" y="38" text-anchor="end" font-family="'SF Mono', Menlo, monospace" font-size="12" fill="#F59E0B">⏸</text>
+      </g>
 
-    <!-- Project name -->
-    <text x="0" y="68"
-          font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-          font-size="58" font-weight="800" fill="#e8eaf0" letter-spacing="-1">
-      FileFlow
-    </text>
+      <!-- Upload card 3 (queued) -->
+      <g transform="translate(0 168)">
+        <rect width="380" height="72" rx="10" fill="#111D32" stroke="#1E3A5F" stroke-width="0.5"/>
+        <rect x="16" y="16" width="32" height="40" rx="4" fill="#60A5FA" opacity="0.15"/>
+        <text x="32" y="42" text-anchor="middle" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#60A5FA" opacity="0.6">MP4</text>
+        <text x="60" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">demo-recording.mp4</text>
+        <text x="60" y="50" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#64748B">84.2 MB · waiting</text>
+        <rect x="60" y="58" width="296" height="4" rx="2" fill="#1E3A5F"/>
+        <text x="364" y="38" text-anchor="end" font-family="'SF Mono', Menlo, monospace" font-size="12" fill="#64748B">○</text>
+      </g>
 
-    <!-- Accent underline -->
-    <rect x="0" y="82" width="120" height="4" rx="2" fill="url(#accent-grad)"/>
-
-    <!-- Description -->
-    <text x="0" y="118"
-          font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-          font-size="20" font-weight="400" fill="#8890a4" line-height="1.5">
-      <tspan x="0" dy="0">Upload, share, and manage files with</tspan>
-      <tspan x="0" dy="30">chunked transfer, pause/resume,</tspan>
-      <tspan x="0" dy="30">and real-time notifications.</tspan>
-    </text>
-
-    <!-- Quick-start badge -->
-    <g transform="translate(0 236)">
-      <rect width="380" height="50" rx="12" fill="#0d1b30" stroke="#1a8cff" stroke-opacity="0.2" stroke-width="1"/>
-      <text x="20" y="31"
-            font-family="'SF Mono',ui-monospace,Menlo,monospace"
-            font-size="15" fill="#00b894">$</text>
-      <text x="42" y="31"
-            font-family="'SF Mono',ui-monospace,Menlo,monospace"
-            font-size="15" fill="#8890a4">bun install && bun run dev</text>
-    </g>
-  </g>
-
-  <!-- ==================== RIGHT SIDE: Chunked Upload Flow ==================== -->
-  <g transform="translate(560 50)">
-    <!-- Flow diagram container -->
-    <rect x="0" y="0" width="560" height="280" rx="16" fill="#0d1b30" stroke="#1a8cff" stroke-opacity="0.12" stroke-width="1"/>
-
-    <!-- Flow label -->
-    <text x="24" y="36"
-          font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-          font-size="14" font-weight="600" fill="#5a6478" letter-spacing="2">UPLOAD FLOW</text>
-
-    <!-- File icon (source) -->
-    <g transform="translate(40 70)">
-      <rect width="56" height="68" rx="8" fill="#1a8cff" fill-opacity="0.15" stroke="#1a8cff" stroke-opacity="0.3" stroke-width="1"/>
-      <text x="28" y="42" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="20" fill="#1a8cff">📄</text>
-      <text x="28" y="62" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="11" fill="#8890a4">file.zip</text>
+      <!-- Notification toast -->
+      <g transform="translate(80 264)">
+        <rect width="220" height="40" rx="8" fill="#1E3A5F" opacity="0.8"/>
+        <circle cx="24" cy="20" r="8" fill="#60A5FA" opacity="0.3"/>
+        <text x="24" y="24" text-anchor="middle" font-family="'SF Mono', Menlo, monospace" font-size="10" fill="#60A5FA">⚡</text>
+        <text x="42" y="24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="12" fill="#E2E8F0" opacity="0.7">WebSocket notification</text>
+      </g>
     </g>
 
-    <!-- Arrow 1 -->
-    <g opacity="0.5">
-      <line x1="110" y1="104" x2="155" y2="104" stroke="#1a8cff" stroke-width="2" stroke-dasharray="4 3"/>
-      <polygon points="155,100 163,104 155,108" fill="#1a8cff"/>
+    <!-- Left content area -->
+    <g transform="translate(56 52)">
+      <!-- Category -->
+      <text font-family="'SF Mono', Menlo, monospace" font-size="13" fill="#60A5FA" letter-spacing="3">
+        SELF-HOSTED · FILE UPLOAD &amp; GALLERY
+      </text>
+
+      <!-- Title -->
+      <text y="52" font-family="Georgia, 'Songti SC', serif" font-size="52" font-weight="700" fill="#E2E8F0">
+        FileVault
+      </text>
+
+      <!-- Description -->
+      <text y="90" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#E2E8F0" opacity="0.7">
+        Chunked upload, pause/resume, parallel transfers,
+      </text>
+      <text y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#E2E8F0" opacity="0.7">
+        auto thumbnails, and real-time notifications.
+      </text>
+
+      <!-- Feature pills -->
+      <g transform="translate(0 148)">
+        <rect width="130" height="30" rx="6" fill="#60A5FA" opacity="0.1"/>
+        <text x="14" y="20" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#60A5FA">CHUNKED 1MB</text>
+
+        <g transform="translate(142 0)">
+          <rect width="130" height="30" rx="6" fill="#4ADE80" opacity="0.1"/>
+          <text x="14" y="20" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#4ADE80">PAUSE/RESUME</text>
+        </g>
+
+        <g transform="translate(284 0)">
+          <rect width="130" height="30" rx="6" fill="#F59E0B" opacity="0.1"/>
+          <text x="14" y="20" font-family="'SF Mono', Menlo, monospace" font-size="11" fill="#F59E0B">WEBSOCKET</text>
+        </g>
+      </g>
+
+      <!-- Tech stack -->
+      <g transform="translate(0 200)">
+        <text font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13" fill="#E2E8F0" opacity="0.4">
+          Next.js 16 · TypeScript · Prisma + SQLite · Socket.io · Sharp · Persian RTL
+        </text>
+      </g>
     </g>
 
-    <!-- Chunk splitting (3 chunks) -->
-    <g transform="translate(175 60)">
-      <rect x="0" y="0" width="100" height="34" rx="7" fill="url(#chunk-fill)" stroke="#1a8cff" stroke-opacity="0.3" stroke-width="1"/>
-      <text x="50" y="22" text-anchor="middle"
-            font-family="'SF Mono',ui-monospace,Menlo,monospace"
-            font-size="12" fill="#1a8cff" font-weight="500">chunk 1</text>
-
-      <rect x="0" y="44" width="100" height="34" rx="7" fill="url(#chunk-fill)" stroke="#1a8cff" stroke-opacity="0.3" stroke-width="1"/>
-      <text x="50" y="66" text-anchor="middle"
-            font-family="'SF Mono',ui-monospace,Menlo,monospace"
-            font-size="12" fill="#1a8cff" font-weight="500">chunk 2</text>
-
-      <rect x="0" y="88" width="100" height="34" rx="7" fill="url(#chunk-fill)" stroke="#1a8cff" stroke-opacity="0.3" stroke-width="1"/>
-      <text x="50" y="110" text-anchor="middle"
-            font-family="'SF Mono',ui-monospace,Menlo,monospace"
-            font-size="12" fill="#1a8cff" font-weight="500">chunk 3</text>
-
-      <text x="50" y="140" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="11" fill="#5a6478">1 MB each</text>
-    </g>
-
-    <!-- Arrow 2 -->
-    <g opacity="0.5">
-      <line x1="290" y1="104" x2="335" y2="104" stroke="#1a8cff" stroke-width="2" stroke-dasharray="4 3"/>
-      <polygon points="335,100 343,104 335,108" fill="#1a8cff"/>
-    </g>
-
-    <!-- Server (assembled) -->
-    <g transform="translate(360 60)">
-      <rect x="0" y="0" width="160" height="116" rx="10" fill="#0d1b30" stroke="#00b894" stroke-opacity="0.3" stroke-width="1"/>
-      <!-- Assembled file -->
-      <rect x="14" y="14" width="132" height="30" rx="6" fill="url(#done-fill)" stroke="#00b894" stroke-opacity="0.3" stroke-width="1"/>
-      <text x="80" y="34" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="12" fill="#00b894" font-weight="600">✓ assembled</text>
-      <!-- Thumbnail -->
-      <rect x="14" y="54" width="58" height="46" rx="5" fill="#0d1b30" stroke="#00b894" stroke-opacity="0.2" stroke-width="1"/>
-      <text x="43" y="82" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="16">🖼️</text>
-      <!-- DB record -->
-      <rect x="80" y="54" width="66" height="46" rx="5" fill="#0d1b30" stroke="#00b894" stroke-opacity="0.2" stroke-width="1"/>
-      <text x="113" y="76" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="11" fill="#8890a4">SQLite</text>
-      <text x="113" y="92" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="10" fill="#5a6478">record</text>
-      <!-- Label -->
-      <text x="80" y="108" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="11" fill="#00b894" font-weight="500">Server</text>
-    </g>
-
-    <!-- WebSocket notification dot -->
-    <g transform="translate(380 196)">
-      <rect width="140" height="40" rx="8" fill="#0d1b30" stroke="#f39c12" stroke-opacity="0.25" stroke-width="1"/>
-      <circle cx="18" cy="20" r="4" fill="#f39c12"/>
-      <text x="30" y="24"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="12" fill="#f39c12" font-weight="500">WebSocket</text>
-      <text x="110" y="24"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="12" fill="#8890a4">🔔</text>
-    </g>
-
-    <!-- Pause/Resume indicator -->
-    <g transform="translate(240 196)">
-      <rect width="120" height="40" rx="8" fill="#0d1b30" stroke="#1a8cff" stroke-opacity="0.2" stroke-width="1"/>
-      <text x="16" y="25"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="12" fill="#1a8cff" font-weight="500">⏸ pause</text>
-      <text x="72" y="25"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="12" fill="#8890a4">│</text>
-      <text x="88" y="25"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="12" fill="#00b894" font-weight="500">▶ resume</text>
-    </g>
-
-    <!-- Parallel uploads badge -->
-    <g transform="translate(104 196)">
-      <rect width="120" height="40" rx="8" fill="#0d1b30" stroke="#a855f7" stroke-opacity="0.2" stroke-width="1"/>
-      <text x="60" y="25" text-anchor="middle"
-            font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-            font-size="12" fill="#a855f7" font-weight="500">⚡ parallel</text>
-    </g>
-
-    <!-- Bottom status bar -->
-    <g transform="translate(24 236)">
-      <rect width="512" height="28" rx="6" fill="#0d1b30" stroke="#1a8cff" stroke-opacity="0.08" stroke-width="1"/>
-      <!-- Progress bar -->
-      <rect x="1" y="1" width="380" height="26" rx="5" fill="#1a8cff" fill-opacity="0.08"/>
-      <rect x="1" y="1" width="260" height="26" rx="5" fill="#1a8cff" fill-opacity="0.15"/>
-      <text x="272" y="20"
-            font-family="'SF Mono',ui-monospace,Menlo,monospace"
-            font-size="12" fill="#8890a4">68% · 2.04 MB / 3.00 MB</text>
-    </g>
-  </g>
-
-  <!-- Tech stack badges (bottom-left) -->
-  <g transform="translate(80 330)">
-    <text x="0" y="0"
-          font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
-          font-size="13" fill="#5a6478" font-weight="500">Next.js · Prisma · SQLite · Zustand · Socket.io · Sharp</text>
+    <!-- Blue accent line at bottom -->
+    <rect x="0" y="376" width="1200" height="4" fill="#60A5FA" opacity="0.2"/>
   </g>
 </svg>

@@ -1,22 +1,17 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" width="100%" alt="FileFlow — Self-hosted file transfer with chunked upload, pause/resume, and real-time notifications">
+  <img src="./assets/readme/hero.svg" width="100%" alt="FileVault — Self-hosted file upload and gallery with chunked transfer, pause/resume, and real-time notifications">
 </p>
 
-<br/>
+# FileVault
 
-<p align="center">
-  <strong>Self-hosted file upload &amp; gallery</strong> with chunked transfer, pause/resume, parallel uploads, automatic thumbnails, and real-time WebSocket notifications.<br/>
-  Built with a Persian-first RTL interface and a sleek dark-blue theme.
-</p>
+Self-hosted file upload and gallery with chunked transfer, pause/resume, parallel uploads, automatic thumbnails, and real-time WebSocket notifications. Built with a Persian-first RTL interface and a dark-blue theme.
 
-<p align="center">
-  <img src="assets/readme/section-features.svg" width="100%" alt="Features section">
-</p>
+## Features
 
 | Feature | Description |
-|---|---|
+|---------|-------------|
 | **Chunked Upload** | Files split into 1 MB chunks — reliable large-file transfers even on unstable connections |
-| **Pause &amp; Resume** | Pause mid-transfer, resume later. Already-uploaded chunks are skipped automatically |
+| **Pause & Resume** | Pause mid-transfer, resume later. Already-uploaded chunks are skipped automatically |
 | **Parallel Uploads** | Upload multiple files simultaneously, or toggle sequential mode |
 | **File Gallery** | Responsive card grid with category tabs (images, video, audio, archives, documents, other) |
 | **Auto Thumbnails** | Images and videos get server-generated thumbnails via Sharp |
@@ -25,11 +20,9 @@
 | **PWA Support** | Installable as a Progressive Web App with manifest and service worker |
 | **RTL Layout** | Full right-to-left Persian (Farsi) interface with localized date formatting |
 
----
-
 ## How It Works
 
-The upload system splits files into 1 MB chunks for reliable transfer. Here's the flow:
+The upload system splits files into 1 MB chunks for reliable transfer:
 
 ```
 ┌──────────┐     ┌──────────────────┐     ┌──────────────┐     ┌────────────┐
@@ -49,24 +42,27 @@ The upload system splits files into 1 MB chunks for reliable transfer. Here's th
 3. **Complete** — All chunks assembled into the final file. Thumbnail generated for images/videos. Database record created.
 4. **Notify** — WebSocket event broadcasts to all connected clients.
 
-> [!TIP]
-> Stale upload sessions (inactive for 24+ hours) are cleaned up automatically.
+> **Tip:** Stale upload sessions (inactive for 24+ hours) are cleaned up automatically.
 
----
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16 (App Router) + TypeScript |
+| Styling | Tailwind CSS 4 + shadcn/ui |
+| Database | Prisma + SQLite |
+| State | Zustand (client-side upload state) |
+| Real-time | Socket.io (WebSocket notifications) |
+| Thumbnails | Sharp (server-side image processing) |
+| Theme | next-themes (dark/light mode) |
+| Animation | Framer Motion + anime.js |
+| Proxy | Caddy (production reverse proxy config included) |
 
 ## Quick Start
 
-### Prerequisites
-
-- **Node.js 18+** or **Bun**
-- **SQLite** (auto-created by Prisma)
-
-### Install &amp; Run
-
 ```bash
-# Clone and install
-git clone <your-repo-url>
-cd fileflow
+git clone <repo-url>
+cd FileVault
 bun install
 
 # Set up database
@@ -88,8 +84,6 @@ node index.ts
 ```
 
 The WebSocket notification server runs on port `3003`. The app works without it — you just won't get real-time push notifications.
-
----
 
 ## Project Structure
 
@@ -120,14 +114,12 @@ src/
     └── notification-service/     # Standalone Socket.io server
 ```
 
----
-
 ## API Reference
 
 ### Upload
 
 | Endpoint | Method | Description |
-|---|---|---|
+|----------|--------|-------------|
 | `/api/upload/init` | `POST` | Initialize or resume a chunked upload session |
 | `/api/upload/chunk` | `POST` | Upload a single 1 MB chunk (multipart: `fileId`, `chunkIndex`, `chunk`) |
 | `/api/upload/complete` | `POST` | Assemble chunks, generate thumbnail, create DB record |
@@ -136,31 +128,11 @@ src/
 ### Files
 
 | Endpoint | Method | Description |
-|---|---|---|
+|----------|--------|-------------|
 | `/api/files` | `GET` | List files with optional `?category=` and `?limit=` filters |
 | `/api/files/[id]` | `DELETE` | Delete a file (marks as deleted in DB + removes from disk) |
 | `/api/files/[id]/download` | `GET` | Stream the original file for download |
 | `/api/files/[id]/thumbnail` | `GET` | Serve the auto-generated thumbnail |
-
----
-
-<p align="center">
-  <img src="assets/readme/section-techstack.svg" width="100%" alt="Tech Stack section">
-</p>
-
-| Layer | Technology |
-|---|---|
-| **Framework** | Next.js 16 (App Router) + TypeScript |
-| **Styling** | Tailwind CSS 4 + shadcn/ui |
-| **Database** | Prisma + SQLite |
-| **State** | Zustand (client-side upload state) |
-| **Real-time** | Socket.io (WebSocket notifications) |
-| **Thumbnails** | Sharp (server-side image processing) |
-| **Theme** | next-themes (dark/light mode) |
-| **Animation** | Framer Motion + anime.js |
-| **Proxy** | Caddy (production reverse proxy config included) |
-
----
 
 ## Production Deployment
 
